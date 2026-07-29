@@ -17,7 +17,8 @@ def call(Map config = [:]) {
         environment {
             SCANNER_HOME = tool 'sonar-scanner'
             IMAGE_NAME = "${env.BUILD_NUMBER}"
-            DOCKER_USER = config.dockerUser ?: 'Devansh21'
+            // FIX 1: Wrap ternary evaluation inside double quotes
+            DOCKER_USER = "${config.dockerUser ?: 'Devansh21'}"
             IMAGE_TAG = "${env.BUILD_NUMBER}"
             KUBE_CONFIG = [credentialsId: 'kubeconfig']
         }
@@ -152,6 +153,7 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
+                    // FIX 2: Ensure url key is explicitly provided
                     withDockerRegistry(credentialsId: 'docker', url: 'https://index.docker.io/v1/') {
                         sh '''
                             docker tag ${IMAGE_NAME} ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
@@ -214,14 +216,14 @@ def call(Map config = [:]) {
                                    params.ENV == 'stage' ? 4000 : 3000
 
                         withKubeConfig(KUBE_CONFIG) {
-                            sh '''
-                                helm upgrade --install ${IMAGE_NAME} ./helm \
-                                --namespace ${params.ENV} \
-                                --create-namespace \
-                                --set image.repository=${DOCKER_USER}/${IMAGE_NAME} \
-                                --set image.tag=${IMAGE_TAG} \
+                            sh """
+                                helm upgrade --install ${IMAGE_NAME} ./helm \\
+                                --namespace ${params.ENV} \\
+                                --create-namespace \\
+                                --set image.repository=${DOCKER_USER}/${IMAGE_NAME} \\
+                                --set image.tag=${IMAGE_TAG} \\
                                 --set service.port=${port}
-                            '''
+                            """
                         }
                     }
                 }
