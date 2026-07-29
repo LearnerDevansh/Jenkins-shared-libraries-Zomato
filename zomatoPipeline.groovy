@@ -152,7 +152,7 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    withDockerRegistry(credentialsId: 'docker') {
+                    withDockerRegistry(credentialsId: 'docker', url: 'https://index.docker.io/v1/') {
                         sh '''
                             docker tag ${IMAGE_NAME} ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
                             docker push ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
