@@ -7,6 +7,7 @@ def call(Map config = [:]) {
                 description: 'Select deployment environment'
             )
         }
+
         agent any
 
         tools {
@@ -15,19 +16,19 @@ def call(Map config = [:]) {
         }
 
         environment {
-            SCANNER_HOME =
+            SCANNER_HOME = '/opt/sonar-scanner'
             IMAGE_NAME = "${env.BUILD_NUMBER}"
-            DOCKER_USER = "sh21'}"
+            DOCKER_USER = 'sh21'
             IMAGE_TAG = "${env.BUILD_NUMBER}"
-            KUBE_CONFIG = [
+            KUBE_CONFIG = '/tmp/kubeconfig'
         }
 
         stages {
-            stage('Pipeline
+            stage('Set Pipeline Type') {
                 steps {
-                    script
+                    script {
                         env.PIPELINE_TYPE = env.JOB_NAME.contains('cd') ? 'CD' : 'CI'
-                        echE} pipeline"
+                        echo "Pipeline type: ${env.PIPELINE_TYPE}"
                     }
                 }
             }
@@ -41,28 +42,29 @@ def call(Map config = [:]) {
             stage('Prepare Environment') {
                 steps {
                     script {
-                        envE}-${params.ENV}"
+                        env.NAMESPACE = params.ENV
+                        echo "Environment: ${params.ENV}"
                         echo "Namespace: ${env.NAMESPACE}"
                     }
                 }
             }
 
-            stage('Checkout
+            stage('Checkout Source') {
                 steps {
-                    checkou
+                    checkout scm
                 }
             }
 
-            stage('SonarQub
+            stage('SonarQube Analysis') {
                 when {
-                    expressI' }
+                    expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
                     withSonarQubeEnv('sonar-server') {
-                        sh
-                            $SCANNER_HOME/bin/sonar-scanner \
-
-                            -Dsonar.projectKey=zomato
+                        sh '''
+                            ${SCANNER_HOME}/bin/sonar-scanner \
+                                -Dsonar.projectKey=zomato \
+                                -Dsonar.host.url=http://sonar-server:9000
                         '''
                     }
                 }
@@ -73,8 +75,7 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    waitForue,
-                        credentialsId: 'Sonar-token'
+                    waitForQualityGate abortPipeline: true, credentialsId: 'Sonar-token'
                 }
             }
 
@@ -83,13 +84,13 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    sh 'npm
+                    sh 'npm install'
                 }
             }
 
-            stage('Unit Tes
+            stage('Unit Tests') {
                 when {
-                    expressI' }
+                    expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
                     sh 'npm test'
@@ -101,13 +102,13 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    sh 'npm
+                    sh 'npm run test:integration'
                 }
             }
 
-            stage('End-to-E
+            stage('End-to-End Testing') {
                 when {
-                    expressI' }
+                    expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
                     sh 'npm run test:e2e'
@@ -119,14 +120,8 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    depende
-                        additionalArguments: '--scan ./ --disableYarnAudit
---disableNodeAudit -n',
-                        odcInstallation: 'DP-Check'
-                    )
-                    dependencyCheckPublisher(
-                        patport.xml'
-                    )
+                    dependencyCheck additionalArguments: '--scan ./ --disableYarnAudit --disableNodeAudit -n', odcInstallation: 'DP-Check'
+                    dependencyCheckPublisher pattern: 'dependency-check-report.xml'
                 }
             }
 
@@ -135,16 +130,16 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    sh 'tri
+                    sh 'trivy fs --exit-code 1 --severity HIGH,CRITICAL .'
                 }
             }
 
-            stage('Build Do
+            stage('Build Docker Image') {
                 when {
-                    expressI' }
+                    expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    sh 'trivy fs --exit-code 1 --severity HIGH,CRITICAL .'
+                    sh "docker build -t ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG} ."
                 }
             }
 
@@ -153,12 +148,8 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    withDococker', url:'https://index.docker.io/v1/') {
-                        sh
-                            docker tag ${IMAGE_NAME}
-${DOCKER_USER}/${IMAGE_NAME
-                            docker push ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
-                        '''
+                    withDockerRegistry(credentialsId: 'docker-creds', url: 'https://index.docker.io/v1/') {
+                        sh "docker push ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
                     }
                 }
             }
@@ -168,63 +159,60 @@ ${DOCKER_USER}/${IMAGE_NAME
                     expression { env.PIPELINE_TYPE == 'CD' }
                 }
                 steps {
-                    script
-                        withKubeConfig(KUBE_CONFIG) {
-
-                                helm upgrade --install prometheus
-./monitoring/prometheus \
-                                    --namespace monitoring \
-
-                                helm upgrade --install grafana ./monitoring/grafana \
-                           ng \
-                                    --create-namespace
-
-                        }
-                    }
-                }
-            }
-
-            stage('Deploy L
-                when {
-                    expressD' }
-                }
-                steps {
                     script {
-                        wit
+                        withKubeConfig([credentialsId: 'kubeconfig']) {
                             sh '''
-                           lasticsearch./logging/elasticsearch \
-                           \
+                                helm upgrade --install prometheus ./monitoring/prometheus \
+                                    --namespace monitoring \
                                     --create-namespace
-                           ibana ./logging/kibana \
-                                    --namespace logging \
-
-                                helm upgrade --install fluentd ./logging/fluentd \
-                           \
+                                helm upgrade --install grafana ./monitoring/grafana \
+                                    --namespace monitoring \
                                     --create-namespace
-
+                            '''
                         }
                     }
                 }
             }
 
-            stage('Deploy w
+            stage('Deploy Logging Stack') {
                 when {
-                    expressD' }
+                    expression { env.PIPELINE_TYPE == 'CD' }
                 }
                 steps {
                     script {
-                        int? 80 :
-                                   params.ENV == 'stage' ? 4000 : 3000
+                        withKubeConfig([credentialsId: 'kubeconfig']) {
+                            sh '''
+                                helm upgrade --install elasticsearch ./logging/elasticsearch \
+                                    --namespace logging \
+                                    --create-namespace
+                                helm upgrade --install kibana ./logging/kibana \
+                                    --namespace logging \
+                                    --create-namespace
+                                helm upgrade --install fluentd ./logging/fluentd \
+                                    --namespace logging \
+                                    --create-namespace
+                            '''
+                        }
+                    }
+                }
+            }
 
-                        withKubeConfig(KUBE_CONFIG) {
-
-                                helm upgrade --install ${IMAGE_NAME} ./helm \\
-                           } \\
-                                --create-namespace \\
-                           {DOCKER_USER}/${IMAGE_NAME}\\
-                           TAG} \\
-                                --set service.port=${port}
-
+            stage('Deploy Application') {
+                when {
+                    expression { env.PIPELINE_TYPE == 'CD' }
+                }
+                steps {
+                    script {
+                        def port = params.ENV == 'dev' ? 80 : (params.ENV == 'stage' ? 4000 : 3000)
+                        withKubeConfig([credentialsId: 'kubeconfig']) {
+                            sh """
+                                helm upgrade --install ${IMAGE_NAME} ./helm \
+                                    --namespace ${env.NAMESPACE} \
+                                    --create-namespace \
+                                    --set image.repository=${DOCKER_USER}/${IMAGE_NAME} \
+                                    --set image.tag=${IMAGE_TAG} \
+                                    --set service.port=${port}
+                            """
                         }
                     }
                 }
@@ -236,7 +224,7 @@ ${DOCKER_USER}/${IMAGE_NAME
                 echo '✅ Deployment Successful'
             }
             failure {
-                echo '❌ De
+                echo '❌ Deployment Failed'
             }
         }
     }
