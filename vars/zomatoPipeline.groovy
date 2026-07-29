@@ -17,7 +17,6 @@ def call(Map config = [:]) {
         environment {
             SCANNER_HOME = tool 'sonar-scanner'
             IMAGE_NAME = "${env.BUILD_NUMBER}"
-            // FIX 1: Wrap ternary evaluation inside double quotes
             DOCKER_USER = "${config.dockerUser ?: 'Devansh21'}"
             IMAGE_TAG = "${env.BUILD_NUMBER}"
             KUBE_CONFIG = [credentialsId: 'kubeconfig']
@@ -153,7 +152,6 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    // FIX 2: Ensure url key is explicitly provided
                     withDockerRegistry(credentialsId: 'docker', url: 'https://index.docker.io/v1/') {
                         sh '''
                             docker tag ${IMAGE_NAME} ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
