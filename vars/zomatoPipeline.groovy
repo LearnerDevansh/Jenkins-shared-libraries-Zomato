@@ -16,9 +16,9 @@ def call(Map config = [:]) {
         }
 
         environment {
-            SCANNER_HOME = '/home/user21/jenkins_data/tools/hudson.plugins.sonar.SonarRunnerInstallation/sonar-scanner'
+            SCANNER_HOME = 'C:\\Sonarqube_scanner\\sonar-scanner-7.1.0.4889-windows-x64'
             IMAGE_NAME = "${env.BUILD_NUMBER}"
-            DOCKER_USER = 'sh21'
+            DOCKER_USER = 'Devansh21'
             IMAGE_TAG = "${env.BUILD_NUMBER}"
             KUBE_CONFIG = '/tmp/kubeconfig'
         }
