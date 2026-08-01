@@ -60,7 +60,7 @@ def call(Map config = [:]) {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
                 steps {
-                    withSonarQubeEnv('sonar-server') {
+                    withSonarQubeEnv('MySonarQube') {
                         sh '''
                             ${SCANNER_HOME}/bin/sonar-scanner \
                                 -Dsonar.projectKey=zomato \
