@@ -16,7 +16,7 @@ def call(Map config = [:]) {
         }
 
         environment {
-            SCANNER_HOME = '/opt/sonar-scanner'
+            SCANNER_HOME = '/home/user21/jenkins_data/tools/hudson.plugins.sonar.SonarRunnerInstallation/sonar-scanner'
             IMAGE_NAME = "${env.BUILD_NUMBER}"
             DOCKER_USER = 'sh21'
             IMAGE_TAG = "${env.BUILD_NUMBER}"
