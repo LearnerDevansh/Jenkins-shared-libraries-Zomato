@@ -62,7 +62,7 @@ def call(Map config = [:]) {
                 steps {
                     withSonarQubeEnv('MySonarQube') {
                         sh '''
-                            ${SCANNER_HOME}/bin/sonar-scanner \
+                            ${SCANNER_HOME}/bin/sonar-scanner.bat \
                                 -Dsonar.projectKey=zomato \
                                 -Dsonar.host.url=http://sonar-server:9000
                         '''
