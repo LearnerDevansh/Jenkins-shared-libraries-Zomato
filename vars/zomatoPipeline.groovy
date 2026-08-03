@@ -21,6 +21,7 @@ def call(Map config = [:]) {
             DOCKER_USER = 'Devansh21'
             IMAGE_TAG = "${env.BUILD_NUMBER}"
             KUBE_CONFIG = '/tmp/kubeconfig'
+            SONAR_TOKEN = credentials('Sonar-token') // This will inject the token from Jenkins credentials
         }
 
         stages {
@@ -64,7 +65,8 @@ def call(Map config = [:]) {
                         sh '''
                             ${SCANNER_HOME}/bin/sonar-scanner.bat \
                                 -Dsonar.projectKey=zomato \
-                                -Dsonar.host.url=http://localhost:9000
+                                -Dsonar.host.url=http://localhost:9000 \
+                                -Dsonar.token=${SONAR_TOKEN}
                         '''
                     }
                 }
