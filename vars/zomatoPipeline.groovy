@@ -57,15 +57,14 @@ def call(Map config = [:]) {
             }
 
             stage('SonarQube Analysis') {
-                when {
-                    expression { env.PIPELINE_TYPE == 'CI' }
-                }
                 steps {
-                    withSonarQubeEnv('MySonarQube') {
-                        sh '''
-                            ${SCANNER_HOME}/bin/sonar-scanner.bat \
-                                -Dsonar.projectKey=zomato \
-                        '''
+                    withCredentials([string(credentialsId: 'Sonar-token', variable: 'SONAR_TOKEN')]) {
+            sh """
+                \${SCANNER_HOME}/bin/sonar-scanner.bat \\
+                    -Dsonar.projectKey=zomato \\
+                    -Dsonar.host.url=http://localhost:9000 \\
+                    -Dsonar.token=${SONAR_TOKEN}
+            """
                     }
                 }
             }
