@@ -65,8 +65,6 @@ def call(Map config = [:]) {
                         sh '''
                             ${SCANNER_HOME}/bin/sonar-scanner.bat \
                                 -Dsonar.projectKey=zomato \
-                                -Dsonar.host.url=http://localhost:9000 \
-                                -Dsonar.token=${SONAR_TOKEN}
                         '''
                     }
                 }
