@@ -62,7 +62,10 @@ def call(Map config = [:]) {
                 }
                 steps {
                     withSonarQubeEnv('MySonarQube') {
-                        bat "${SCANNER_HOME}/bin/sonar-scanner.bat -Dsonar.projectKey=zomato -Dsonar.sources=."
+                        bat '''
+                set SONAR_SCANNER_OPTS=-Xmx512m -Xms256m
+                "%SCANNER_HOME%\\bin\\sonar-scanner.bat" -Dsonar.projectKey=zomato -Dsonar.sources=. -Dsonar.ws.timeout=60
+            '''
                     }
                 }
             }
