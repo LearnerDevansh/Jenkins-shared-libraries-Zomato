@@ -62,10 +62,11 @@ def call(Map config = [:]) {
                 }
                 steps {
                     withSonarQubeEnv('MySonarQube') {
-                        sh '''
-                            ${SCANNER_HOME}/bin/sonar-scanner.bat \
-                                -Dsonar.projectKey=zomato \
-                        '''
+                        // Using 'bat' because Jenkins controller runs on Windows,
+                        // calling 'wsl' to run the Linux scanner on the workspace files.
+                        bat '''
+                wsl -d Ubuntu-24.04 -- bash -c "~/sonar-scanner-6.2.1.4610-linux-x64/bin/sonar-scanner -Dsonar.projectKey=zomato -Dsonar.sources=."
+            '''
                     }
                 }
             }
