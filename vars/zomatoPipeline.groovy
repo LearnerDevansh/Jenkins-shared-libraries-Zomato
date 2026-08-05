@@ -74,7 +74,8 @@ def call(Map config = [:]) {
                 when {
                     expression { env.PIPELINE_TYPE == 'CI' }
                 }
-                steps {
+                steps  {
+                    timeout(time: 5, unit: 'MINUTES')
                     waitForQualityGate abortPipeline: true, credentialsId: 'Sonar-token'
                 }
             }
